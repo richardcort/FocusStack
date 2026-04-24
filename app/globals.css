@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer utilities {
+  .stylish-scrollbar::-webkit-scrollbar {
+    width: 6px;
+  }
+  .stylish-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .stylish-scrollbar::-webkit-scrollbar-thumb {
+    background-color: rgba(255, 255, 255, 0.1);
+    border-radius: 20px;
+  }
+  .stylish-scrollbar::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(255, 255, 255, 0.2);
+  }
+}

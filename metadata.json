@@ -1,0 +1,6 @@
+{
+  "name": "Zenith Dashboard",
+  "description": "A minimalist personal dashboard with a Pomodoro timer and task management, built with Next.js and Tailwind CSS.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
