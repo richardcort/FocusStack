@@ -1,7 +1,7 @@
 "use client";
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence, Reorder } from "motion/react";
-import { CheckCircle2, Circle, Plus, Trash2, GripVertical, ChevronDown, ChevronUp, Edit2 } from "lucide-react";
+import { CheckCircle2, Circle, Plus, Trash2, GripVertical, ChevronDown, ChevronUp, ArrowLeft, Check } from "lucide-react";
 
 interface Task {
   id: string;
@@ -61,7 +61,6 @@ export function Tasks() {
 
   const saveTaskDetails = (id: string, title: string, description: string) => {
     setTasks(tasks.map(t => t.id === id ? { ...t, title, description } : t));
-    setEditingTask(null);
   };
 
   const completedCount = tasks.filter(t => t.completed).length;
@@ -146,7 +145,6 @@ export function Tasks() {
                 isExpanded={expandedTask === task.id}
                 setExpanded={(val) => setExpandedTask(val ? task.id : null)}
                 setEditing={(val) => setEditingTask(val ? task.id : null)}
-                onSave={(title, desc) => saveTaskDetails(task.id, title, desc)}
               />
             ))}
           </AnimatePresence>
@@ -158,12 +156,15 @@ export function Tasks() {
         onSave={(title, desc) => {
           if (editingTask) saveTaskDetails(editingTask, title, desc);
         }} 
+        onDelete={() => {
+          if (editingTask) deleteTask(editingTask);
+        }}
       />
     </motion.div>
   );
 }
 
-function EditModal({ task, onClose, onSave }: { task: Task | undefined, onClose: () => void, onSave: (title: string, desc: string) => void }) {
+function EditModal({ task, onClose, onSave, onDelete }: { task: Task | undefined, onClose: () => void, onSave: (title: string, desc: string) => void, onDelete: () => void }) {
   const [title, setTitle] = useState("");
   const [desc, setDesc] = useState("");
 
@@ -173,6 +174,8 @@ function EditModal({ task, onClose, onSave }: { task: Task | undefined, onClose:
       setDesc(task.description || "");
     }
   }, [task]);
+
+  const isDirty = task ? title !== task.title || desc !== (task.description || "") : false;
 
   return (
     <AnimatePresence>
@@ -193,51 +196,49 @@ function EditModal({ task, onClose, onSave }: { task: Task | undefined, onClose:
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 10 }}
             transition={{ type: "spring", bounce: 0, duration: 0.4 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 pointer-events-none"
+            className="fixed inset-0 z-50 flex items-center justify-center sm:p-6 pointer-events-none"
           >
-            <div className="w-full max-w-lg bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-3xl p-6 md:p-8 relative shadow-2xl pointer-events-auto">
+            <div className="w-full h-full sm:h-auto sm:max-w-lg bg-white dark:bg-zinc-900 sm:border border-zinc-200 dark:border-zinc-800 sm:rounded-3xl p-6 md:p-8 relative shadow-2xl pointer-events-auto flex flex-col">
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-xl font-bold text-zinc-900 dark:text-white">Edit Task</h3>
-                <button onClick={onClose} className="p-2 text-zinc-500 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-xl transition-colors">
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                <button onClick={onClose} className="p-2 -ml-2 text-zinc-500 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 rounded-xl transition-colors flex items-center gap-2">
+                  <ArrowLeft className="w-5 h-5" />
+                  <span className="font-bold sm:hidden">Back</span>
                 </button>
+                <div className="flex items-center gap-2">
+                  <button 
+                    onClick={onDelete}
+                    className="p-2 text-zinc-500 hover:text-rose-500 hover:bg-rose-500/10 rounded-xl transition-colors"
+                    title="Delete task"
+                  >
+                    <Trash2 className="w-5 h-5" />
+                  </button>
+                  <button 
+                    onClick={() => { if(title.trim() && isDirty) onSave(title.trim(), desc.trim()); }} 
+                    className={`px-4 py-2 rounded-xl text-sm font-bold flex items-center gap-2 transition-all duration-300 ${isDirty ? 'bg-blue-600 text-white hover:bg-blue-700 shadow-md shadow-blue-500/20 active:scale-95' : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400'}`}
+                  >
+                    {isDirty ? "Save" : "Saved"}
+                  </button>
+                </div>
               </div>
               
-              <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-4 flex-1">
                 <div>
-                  <label className="block text-xs font-bold text-zinc-500 uppercase tracking-widest mb-2">Title</label>
                   <input 
                     value={title} 
                     onChange={e => setTitle(e.target.value)}
-                    className="w-full bg-zinc-50 dark:bg-black/50 border border-zinc-200 dark:border-zinc-800 rounded-xl px-4 py-3 font-medium text-zinc-900 dark:text-white focus:outline-none focus:border-blue-500 transition-colors"
+                    className="w-full bg-transparent border-none px-0 py-2 font-bold text-2xl text-zinc-900 dark:text-white focus:outline-none focus:ring-0 placeholder:text-zinc-300 dark:placeholder:text-zinc-700"
                     placeholder="Task title"
                     autoFocus
                   />
                 </div>
                 
-                <div>
-                  <label className="block text-xs font-bold text-zinc-500 uppercase tracking-widest mb-2">Description</label>
+                <div className="flex-1">
                   <textarea
                     value={desc}
                     onChange={e => setDesc(e.target.value)}
-                    className="w-full bg-zinc-50 dark:bg-black/50 border border-zinc-200 dark:border-zinc-800 rounded-xl px-4 py-3 text-sm text-zinc-700 dark:text-zinc-300 focus:outline-none focus:border-blue-500 resize-none h-32 transition-colors stylish-scrollbar"
-                    placeholder="Add more details..."
+                    className="w-full h-full min-h-[200px] bg-transparent border-none px-0 py-2 text-base text-zinc-700 dark:text-zinc-300 focus:outline-none focus:ring-0 resize-none stylish-scrollbar placeholder:text-zinc-400 dark:placeholder:text-zinc-600"
+                    placeholder="Add details, notes, or steps..."
                   />
-                </div>
-                
-                <div className="flex justify-end gap-3 mt-4">
-                  <button 
-                    onClick={onClose} 
-                    className="px-5 py-2.5 rounded-xl text-sm font-bold text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-                  >
-                    Cancel
-                  </button>
-                  <button 
-                    onClick={() => { if(title.trim()) onSave(title.trim(), desc.trim()); }} 
-                    className="px-5 py-2.5 rounded-xl text-sm font-bold text-white dark:text-black bg-zinc-900 dark:bg-white hover:bg-zinc-800 dark:hover:bg-zinc-200 active:scale-95 transition-all"
-                  >
-                    Save changes
-                  </button>
                 </div>
               </div>
             </div>
@@ -255,10 +256,9 @@ interface TaskItemProps {
   isExpanded: boolean;
   setExpanded: (val: boolean) => void;
   setEditing: (val: boolean) => void;
-  onSave: (title: string, desc: string) => void;
 }
 
-function TaskItem({ task, toggleTask, deleteTask, isExpanded, setExpanded, setEditing, onSave }: TaskItemProps) {
+function TaskItem({ task, toggleTask, deleteTask, isExpanded, setExpanded, setEditing }: TaskItemProps) {
   const hasDetails = Boolean(task.description?.trim());
 
   return (
@@ -269,20 +269,24 @@ function TaskItem({ task, toggleTask, deleteTask, isExpanded, setExpanded, setEd
       animate={{ opacity: 1, scale: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.95, height: 0, marginBottom: 0, overflow: 'hidden' }}
       whileDrag={{ scale: 1.02, zIndex: 50, cursor: "grabbing" }}
-      className={`group flex flex-col p-4 rounded-2xl border transition-colors relative bg-white dark:bg-zinc-900 ${
+      className={`group flex flex-col p-4 rounded-2xl border transition-colors relative bg-white dark:bg-zinc-900 cursor-pointer ${
         task.completed 
           ? 'bg-zinc-50 dark:bg-black/30 border-transparent text-zinc-400 dark:text-zinc-500' 
           : 'bg-zinc-50/50 dark:bg-black/50 border-zinc-200 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200 hover:border-zinc-300 dark:hover:border-zinc-700'
       }`}
+      onClick={() => setEditing(true)}
     >
       <div className="flex items-center gap-3">
         {/* Drag Handle */}
-        <div className="cursor-grab active:cursor-grabbing text-zinc-700 hover:text-zinc-500 p-1 -ml-2 rounded-lg transition-colors flex-shrink-0">
+        <div 
+          className="cursor-grab active:cursor-grabbing text-zinc-700 hover:text-zinc-500 p-1 -ml-2 rounded-lg transition-colors flex-shrink-0"
+          onClick={(e) => e.stopPropagation()}
+        >
           <GripVertical className="w-4 h-4" />
         </div>
 
         <button 
-          onClick={toggleTask}
+          onClick={(e) => { e.stopPropagation(); toggleTask(); }}
           className="flex-shrink-0 text-zinc-500 hover:text-blue-400 transition-colors focus-visible:outline-none rounded-full w-5 h-5 relative flex items-center justify-center"
         >
           <AnimatePresence mode="wait" initial={false}>
@@ -312,20 +316,17 @@ function TaskItem({ task, toggleTask, deleteTask, isExpanded, setExpanded, setEd
           </AnimatePresence>
         </button>
         
-        <div 
-          className="flex-1 min-w-0 flex items-center gap-2 cursor-pointer" 
-          onClick={() => { if (hasDetails) setExpanded(!isExpanded); }}
-        >
+        <div className="flex-1 min-w-0 flex items-center gap-2">
           <span className={`text-base font-bold transition-all break-words whitespace-normal leading-snug w-full ${task.completed ? 'line-through text-zinc-400 dark:text-zinc-600' : 'text-zinc-900 dark:text-zinc-100'}`}>
             {task.title}
           </span>
         </div>
 
         <div className="ml-auto flex items-center gap-1 flex-shrink-0">
-          <div className="opacity-0 group-hover:opacity-100 focus-within:opacity-100 flex items-center gap-1 transition-opacity">
+          <div className="flex items-center gap-1 transition-opacity opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100">
             {hasDetails && (
               <button
-                onClick={() => setExpanded(!isExpanded)}
+                onClick={(e) => { e.stopPropagation(); setExpanded(!isExpanded); }}
                 className="p-2 text-zinc-600 hover:text-blue-400 hover:bg-blue-400/10 rounded-xl transition-all"
                 aria-label="Toggle details"
               >
@@ -333,14 +334,7 @@ function TaskItem({ task, toggleTask, deleteTask, isExpanded, setExpanded, setEd
               </button>
             )}
             <button
-              onClick={() => setEditing(true)}
-              className="p-2 text-zinc-600 hover:text-blue-400 hover:bg-blue-400/10 rounded-xl transition-all"
-              aria-label="Edit task"
-            >
-              <Edit2 className="w-4 h-4 stroke-[2]" />
-            </button>
-            <button
-              onClick={deleteTask}
+              onClick={(e) => { e.stopPropagation(); deleteTask(); }}
               className="p-2 text-zinc-600 hover:text-rose-400 hover:bg-rose-400/10 rounded-xl transition-all"
               aria-label="Delete task"
             >
