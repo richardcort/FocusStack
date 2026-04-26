@@ -12,7 +12,7 @@ export default function Home() {
         </header>
         
         <div className="grid grid-cols-1 lg:grid-cols-4 lg:grid-rows-6 gap-4 sm:gap-5 lg:gap-6 flex-1">
-          <div className="lg:col-span-2 lg:row-span-4 w-full h-[450px] lg:h-full flex flex-col relative">
+          <div className="lg:col-span-2 lg:row-span-4 w-full h-[460px] sm:h-[500px] lg:h-full flex flex-col relative">
             <Timer />
           </div>
           <div className="lg:col-span-2 lg:row-span-6 w-full min-h-[400px] h-[500px] lg:h-full relative">

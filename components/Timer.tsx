@@ -104,7 +104,7 @@ export function Timer() {
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.5, delay: 0.1 }}
-      className="relative overflow-hidden flex flex-col items-center justify-between p-5 sm:p-8 rounded-3xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 h-full shadow-sm dark:shadow-none transition-colors duration-300"
+      className="relative overflow-hidden flex flex-col items-center justify-between p-5 sm:p-8 rounded-3xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 h-[460px] sm:h-[500px] shadow-sm dark:shadow-none transition-colors duration-300"
     >
       <AnimatePresence mode="wait">
         {!showSettings ? (
