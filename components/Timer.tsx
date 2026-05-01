@@ -2,8 +2,8 @@
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Play, Pause, RotateCcw, Settings, X, RefreshCw } from "lucide-react";
-
-type Mode = "focus" | "shortBreak" | "longBreak";
+import { useStore } from "@/hooks/useStore";
+import { useFocusStore, Mode } from "@/store/useFocusStore";
 
 const THEMES: Record<Mode, { label: string; theme: string; ring: string }> = {
   focus: { label: "Focus", theme: "text-blue-400 border-blue-500/20 bg-blue-500/10", ring: "text-blue-500" },
@@ -12,30 +12,26 @@ const THEMES: Record<Mode, { label: string; theme: string; ring: string }> = {
 };
 
 export function Timer() {
+  const storeDurations = useStore(useFocusStore, (state) => state.durations);
+  const setDurations = useFocusStore((state) => state.setDurations);
+  const updateStats = useFocusStore((state) => state.updateStats);
+
   const [mode, setMode] = useState<Mode>("focus");
-  const [durations, setDurations] = useState<Record<Mode, number>>({ focus: 25, shortBreak: 5, longBreak: 15 });
   const [timeLeft, setTimeLeft] = useState(25 * 60);
   const [isActive, setIsActive] = useState(false);
-  const [isMounted, setIsMounted] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [hasInitializedTime, setHasInitializedTime] = useState(false);
+
+  // Fallback seguro mientras se carga desde Zustand (evita hydration mismatch)
+  const durations = storeDurations || { focus: 25, shortBreak: 5, longBreak: 15 };
 
   useEffect(() => {
-    setTimeout(() => setIsMounted(true), 0);
-    const saved = localStorage.getItem("zenith-timer");
-    if (saved) {
-      try {
-        const parsed = JSON.parse(saved);
-        setTimeout(() => {
-          setDurations(parsed);
-          setTimeLeft(parsed.focus * 60);
-        }, 0);
-      } catch (e) {}
+    // Inicializar el tiempo una vez que el store esté listo
+    if (storeDurations && !hasInitializedTime) {
+      setTimeLeft(storeDurations[mode] * 60);
+      setHasInitializedTime(true);
     }
-  }, []);
-
-  useEffect(() => {
-    if (isMounted) localStorage.setItem("zenith-timer", JSON.stringify(durations));
-  }, [durations, isMounted]);
+  }, [storeDurations, mode, hasInitializedTime]);
 
   useEffect(() => {
     let interval: NodeJS.Timeout;
@@ -47,23 +43,12 @@ export function Timer() {
         new Audio('https://actions.google.com/sounds/v1/alarms/beep_short.ogg').play().catch(() => {});
         
         if (mode === 'focus') {
-          const today = new Date().toDateString();
-          const savedStats = localStorage.getItem('zenith-stats');
-          let stats = savedStats ? JSON.parse(savedStats) : { date: today, cycles: 0, focusTime: 0 };
-          
-          if (stats.date !== today) {
-            stats = { date: today, cycles: 0, focusTime: 0 };
-          }
-          
-          stats.cycles += 1;
-          stats.focusTime += durations.focus;
-          localStorage.setItem('zenith-stats', JSON.stringify(stats));
-          window.dispatchEvent(new Event('zenith-stats-updated'));
+          updateStats('focus', durations.focus);
         }
       }
     }
     return () => clearInterval(interval);
-  }, [isActive, timeLeft, mode, durations]);
+  }, [isActive, timeLeft, mode, durations.focus, updateStats]);
 
   const toggleTimer = () => setIsActive(!isActive);
   const resetTimer = () => {
@@ -97,7 +82,8 @@ export function Timer() {
   const strokeDasharray = 283;
   const strokeDashoffset = strokeDasharray - progress * strokeDasharray;
 
-  if (!isMounted) return null;
+  // Mostramos el render seguro sólo cuando estamos montados para prevenir discrepancias
+  if (!storeDurations) return null;
 
   return (
     <motion.div 

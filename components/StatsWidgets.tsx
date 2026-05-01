@@ -1,64 +1,45 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState, useEffect } from "react";
 import { Flame, PenLine, Edit2, Settings, X } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
+import { useStore } from "@/hooks/useStore";
+import { useFocusStore } from "@/store/useFocusStore";
 
 export function StatsWidgets() {
-  const [stats, setStats] = useState({ cycles: 0, focusTime: 0 });
-  const [isMounted, setIsMounted] = useState(false);
-  const [note, setNote] = useState("");
-  const [goal, setGoal] = useState(1);
+  const storeStats = useStore(useFocusStore, (state) => state.stats);
+  const storeGoal = useStore(useFocusStore, (state) => state.dailyGoal);
+  const storeNote = useStore(useFocusStore, (state) => state.note);
+  
+  const setGoalStore = useFocusStore((state) => state.setDailyGoal);
+  const setNoteStore = useFocusStore((state) => state.setNote);
+
+  const stats = storeStats || { cycles: 0, focusTime: 0 };
+  const goal = storeGoal || 1;
+  const note = storeNote !== undefined ? storeNote : "";
+
   const [isEditingGoal, setIsEditingGoal] = useState(false);
   const [tempGoal, setTempGoal] = useState<number | string>(1);
 
   useEffect(() => {
-    setIsMounted(true);
-    const loadStats = () => {
-      const saved = localStorage.getItem('zenith-stats');
-      if (saved) {
-        try {
-          const parsed = JSON.parse(saved);
-          const today = new Date().toDateString();
-          if (parsed.date === today) {
-            setStats({ cycles: parsed.cycles, focusTime: parsed.focusTime });
-          } else {
-            setStats({ cycles: 0, focusTime: 0 });
-          }
-        } catch (e) {}
-      }
-    };
-    
-    loadStats();
-    
-    const savedNote = localStorage.getItem('zenith-note');
-    if (savedNote) setNote(savedNote);
-
-    const savedGoal = localStorage.getItem('zenith-goal');
-    if (savedGoal) {
-      setGoal(Number(savedGoal));
-      setTempGoal(Number(savedGoal));
+    if (storeGoal !== undefined) {
+      setTempGoal(storeGoal);
     }
-
-    window.addEventListener('zenith-stats-updated', loadStats);
-    return () => window.removeEventListener('zenith-stats-updated', loadStats);
-  }, []);
+  }, [storeGoal]);
 
   const handleNoteChange = (val: string) => {
-    setNote(val);
-    localStorage.setItem('zenith-note', val);
+    setNoteStore(val);
   };
 
   const saveGoal = () => {
     let parsed = parseInt(tempGoal.toString());
     if (isNaN(parsed) || parsed <= 0) parsed = 1;
-    setGoal(parsed);
+    setGoalStore(parsed);
     setTempGoal(parsed);
-    localStorage.setItem('zenith-goal', parsed.toString());
     setIsEditingGoal(false);
   };
 
-  if (!isMounted) return null;
+  if (!storeStats || storeGoal === undefined || storeNote === undefined) return null; // Prevenir Hydration Mismatch
 
   return (
     <>

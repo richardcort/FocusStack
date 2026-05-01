@@ -2,71 +2,53 @@
 import React, { useState, useEffect } from "react";
 import { motion, AnimatePresence, Reorder } from "motion/react";
 import { CheckCircle2, Circle, Plus, Trash2, GripVertical, ChevronDown, ChevronUp, ArrowLeft, Check } from "lucide-react";
-
-interface Task {
-  id: string;
-  title: string;
-  description?: string;
-  completed: boolean;
-}
+import { useStore } from "@/hooks/useStore";
+import { useFocusStore, Task } from "@/store/useFocusStore";
 
 export function Tasks() {
-  const [tasks, setTasks] = useState<Task[]>([]);
+  const storeTasks = useStore(useFocusStore, (state) => state.tasks);
+  const addTaskStore = useFocusStore((state) => state.addTask);
+  const toggleTaskStore = useFocusStore((state) => state.toggleTask);
+  const deleteTaskStore = useFocusStore((state) => state.deleteTask);
+  const updateTaskStore = useFocusStore((state) => state.updateTask);
+  const clearCompletedStore = useFocusStore((state) => state.clearCompletedTasks);
+  const setTasksStore = useFocusStore((state) => state.setTasks);
+
+  const tasks = storeTasks || [];
+
   const [newTask, setNewTask] = useState("");
-  const [isMounted, setIsMounted] = useState(false);
   const [editingTask, setEditingTask] = useState<string | null>(null);
   const [expandedTask, setExpandedTask] = useState<string | null>(null);
-
-  useEffect(() => {
-    setTimeout(() => setIsMounted(true), 0);
-    const saved = localStorage.getItem("zenith-tasks");
-    if (saved) {
-      try { 
-        const parsed = JSON.parse(saved);
-        setTimeout(() => setTasks(parsed), 0);
-      } catch (e) {}
-    } else {
-      setTimeout(() => setTasks([
-        { id: '1', title: "Review pull requests", description: "Look out for memory leaks.", completed: false },
-        { id: '2', title: "Prepare weekly update", completed: false },
-        { id: '3', title: "Daily standup notes", completed: true },
-      ]), 0);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (isMounted) localStorage.setItem("zenith-tasks", JSON.stringify(tasks));
-  }, [tasks, isMounted]);
 
   const addTask = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTask.trim()) return;
-    setTasks([{ id: Date.now().toString(), title: newTask.trim(), description: "", completed: false }, ...tasks]);
+    addTaskStore(newTask.trim());
     setNewTask("");
   };
 
   const toggleTask = (id: string) => {
-    setTasks(tasks.map(t => t.id === id ? { ...t, completed: !t.completed } : t));
+    toggleTaskStore(id);
   };
 
   const deleteTask = (id: string) => {
-    setTasks(tasks.filter(t => t.id !== id));
+    deleteTaskStore(id);
     if (expandedTask === id) setExpandedTask(null);
     if (editingTask === id) setEditingTask(null);
   };
 
   const clearCompleted = () => {
-    setTasks(tasks.filter(t => !t.completed));
+    clearCompletedStore();
   };
 
   const saveTaskDetails = (id: string, title: string, description: string) => {
-    setTasks(tasks.map(t => t.id === id ? { ...t, title, description } : t));
+    updateTaskStore(id, title, description);
   };
 
   const completedCount = tasks.filter(t => t.completed).length;
   const progress = tasks.length === 0 ? 0 : (completedCount / tasks.length) * 100;
 
-  if (!isMounted) return null;
+  if (!storeTasks) return null; // Esperar a que monte el cliente para evitar mismatch
 
   return (
     <motion.div 
@@ -134,7 +116,7 @@ export function Tasks() {
           )}
         </AnimatePresence>
 
-        <Reorder.Group axis="y" values={tasks} onReorder={setTasks} className="space-y-3 pb-2 z-10" layoutScroll>
+        <Reorder.Group axis="y" values={tasks} onReorder={setTasksStore} className="space-y-3 pb-2 z-10" layoutScroll>
           <AnimatePresence>
             {tasks.map(task => (
               <TaskItem 
