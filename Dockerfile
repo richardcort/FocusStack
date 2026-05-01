@@ -1,4 +1,4 @@
-FROM node:22-alpine
+FROM node:22-slim
 
 # Definimos el directorio de trabajo
 WORKDIR /app
@@ -7,8 +7,9 @@ WORKDIR /app
 # Esto permite que Docker cachee las capas y acelere el build si no hay cambios en package.json
 COPY package*.json ./
 
-# Instalamos todas las dependencias
-RUN npm install
+# Instalamos las dependencias. 
+# Añadimos flags para evitar errores de memoria (OOM) o problemas nativos con npm
+RUN npm install --no-audit --no-fund --legacy-peer-deps
 
 # Exponemos el puerto de la aplicación
 EXPOSE 3000
